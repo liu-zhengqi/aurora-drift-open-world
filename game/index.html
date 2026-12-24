@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AURORA DRIFT</title>
+  <style>
+    :root {
+      --bg: #05050a;
+      --cyan: #00f0ff;
+      --magenta: #ff007f;
+      --yellow: #f0ff00;
+      --panel-bg: rgba(10, 10, 20, 0.75);
+      --border-cyan: rgba(0, 240, 255, 0.4);
+      --border-magenta: rgba(255, 0, 127, 0.4);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body, html {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      touch-action: none;
+    }
+    #game {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      display: block;
+      z-index: 1;
+    }
+    /* HUD Overlay */
+    #hud {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 5;
+      pointer-events: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 16px;
+    }
+    .hud-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hud-group.right {
+      align-items: flex-end;
+    }
+    .pill {
+      background: var(--panel-bg);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border-cyan);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      box-shadow: 0 0 10px rgba(0,240,255,0.15);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    #hud-quest {
+      max-width: 320px;
+      text-align: right;
+      border-color: var(--border-magenta);
+      color: var(--magenta);
+      font-weight: 500;
+      font-size: 13px;
+      line-height: 1.3;
+      border-radius: 12px;
+    }
+    #hud-speed {
+      font-size: 20px;
+      font-family: monospace;
+    }
+    /* Minimap */
+    #minimap {
+      position: absolute;
+      bottom: 16px; left: 16px;
+      width: 160px; height: 160px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 2px solid var(--cyan);
+      border-radius: 12px;
+      z-index: 5;
+      pointer-events: none;
+      box-shadow: 0 0 15px rgba(0,240,255,0.2);
+    }
+    /* Center Banner */
+    #banner {
+      position: absolute;
+      top: 20%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(5, 5, 10, 0.85);
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      padding: 12px 32px;
+      border-radius: 8px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      font-size: 18px;
+      z-index: 10;
+      pointer-events: none;
+      box-shadow: 0 0 20px rgba(240,255,0,0.3);
+      transition: opacity 0.3s;
+      opacity: 0;
+    }
+    #banner.show { opacity: 1; }
+
+    /* Overlay / Start / Pause / Game Over */
+    #overlay {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(5, 5, 10, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 20px;
+    }
+    .kicker {
+      font-size: 14px;
+      letter-spacing: 4px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+    h1#ov-title {
+      font-size: clamp(3rem, 8vw, 6rem);
+      font-weight: 900;
+      letter-spacing: 4px;
+      background: linear-gradient(135deg, var(--cyan), var(--magenta));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+      filter: drop-shadow(0 0 25px rgba(0,240,255,0.4));
+    }
+    p#ov-sub {
+      font-size: clamp(14px, 2vw, 18px);
+      max-width: 600px;
+      color: #aaa;
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+    .controls-hint {
+      font-size: 13px;
+      color: #666;
+      border: 1px dashed rgba(255,255,255,0.15);
+      padding: 10px 20px;
+      border-radius: 8px;
+      margin-bottom: 32px;
+      letter-spacing: 1px;
+    }
+    button#start-btn {
+      background: linear-gradient(135deg, var(--cyan), var(--magenta));
+      border: none;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      padding: 16px 40px;
+      border-radius: 30px;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(255,0,127,0.4);
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+    button#start-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 30px rgba(0,240,255,0.6);
+    }
+
+    /* Touch controls (coarse pointer only) */
+    .touch-cluster {
+      position: absolute;
+      bottom: 24px;
+      display: none;
+      z-index: 15;
+      pointer-events: auto;
+    }
+    @media (pointer: coarse) {
+      .touch-cluster { display: flex; }
+    }
+    #touch-left {
+      left: 200px; /* offset for minimap */
+      gap: 12px;
+    }
+    #touch-right {
+      right: 24px;
+      gap: 12px;
+      flex-direction: column;
+    }
+    .touch-row {
+      display: flex;
+      gap: 12px;
+    }
+    .t-btn {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+      border: 2px solid rgba(255,255,255,0.3);
+      color: #fff;
+      font-size: 18px;
+      font-weight: bold;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      user-select: none;
+      backdrop-filter: blur(4px);
+    }
+    .t-btn:active, .t-btn.active {
+      background: rgba(0,240,255,0.3);
+      border-color: var(--cyan);
+      box-shadow: 0 0 15px var(--cyan);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="hud-group">
+      <div id="hud-health" class="pill">HP: 100</div>
+      <div id="hud-cores" class="pill">Cores: 0/5</div>
+      <div id="hud-level" class="pill">Lvl: 1</div>
+    </div>
+    <div class="hud-group right">
+      <div id="hud-speed" class="pill">0 KM/H</div>
+      <div id="hud-quest" class="pill">Status: Explore the wasteland, find energy cores, and purge rogue units.</div>
+    </div>
+  </div>
+
+  <canvas id="minimap" width="160" height="160"></canvas>
+  <div id="banner">SECTOR SECURED</div>
+
+  <div id="overlay">
+    <div class="kicker">Protocol: Overdrive</div>
+    <h1 id="ov-title">AURORA DRIFT</h1>
+    <p id="ov-sub">Pilot your hover-rig across a neon wasteland. Explore ruins, collect energy cores, fight hostile drones, and upgrade your vehicle systems to survive.</p>
+    <div class="controls-hint">WASD / ARROWS to Drive &bull; SHIFT Boost &bull; SPACE Pulse &bull; E Upgrade &bull; P Pause</div>
+    <button id="start-btn">START ENGINE</button>
+  </div>
+
+  <!-- Touch Controls -->
+  <div id="touch-left" class="touch-cluster">
+    <div class="t-btn" data-touch="left">◀</div>
+    <div class="t-btn" data-touch="right">▶</div>
+  </div>
+  <div id="touch-right" class="touch-cluster">
+    <div class="touch-row">
+      <div class="t-btn" data-touch="up">▲</div>
+      <div class="t-btn" data-touch="boost">BST</div>
+    </div>
+    <div class="touch-row">
+      <div class="t-btn" data-touch="down">▼</div>
+      <div class="t-btn" data-touch="fire">FIR</div>
+    </div>
+  </div>
+
+  <script src="./src/world.js"></script>
+  <script src="./src/render.js"></script>
+  <script src="./src/game.js"></script>
+</body>
+</html>
